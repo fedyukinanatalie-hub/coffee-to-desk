@@ -1,0 +1,15 @@
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Raw research and personal data
+research-private/
+interviews-raw/
+recordings/
+# Local scratch and dependencies
+work/
+.DS_Store
+__pycache__/
+node_modules/
