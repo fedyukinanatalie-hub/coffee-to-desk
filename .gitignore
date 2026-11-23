@@ -13,3 +13,6 @@ work/
 .DS_Store
 __pycache__/
 node_modules/
+# Prototype logs and local screenshots
+*.log
+artifacts/
