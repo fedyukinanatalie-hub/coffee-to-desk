@@ -16,3 +16,4 @@ node_modules/
 # Prototype logs and local screenshots
 *.log
 artifacts/
+dist/

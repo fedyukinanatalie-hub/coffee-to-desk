@@ -11,6 +11,11 @@ export const MENU = [
 export const SIZES = [{id:'250',label:'250 мл',price:0},{id:'350',label:'350 мл',price:50}];
 export const MILKS = [{id:'regular',label:'Обычное',price:0},{id:'oat',label:'Овсяное',price:50},{id:'coconut',label:'Кокосовое · нет',price:50,disabled:true}];
 export const EXTRAS = [{id:'none',label:'Без добавок',price:0},{id:'vanilla',label:'Ваниль',price:30},{id:'caramel',label:'Карамель',price:30}];
+export const TEMPERATURES = [{id:'hot',label:'Горячий',price:0},{id:'warm',label:'Тёплый',price:0},{id:'iced',label:'Со льдом',price:0}];
+export const TOPPINGS = [{id:'none',label:'Без посыпки',price:0},{id:'cinnamon',label:'Корица',price:20},{id:'chocolate',label:'Шоколад',price:30}];
+export const SUGARS = [{id:'none',label:'Без сахара',price:0},{id:'one',label:'1 порция',price:0},{id:'two',label:'2 порции',price:0}];
+export const SHOTS = [{id:'none',label:'Без доп. шота',price:0},{id:'one',label:'+1 шот эспрессо',price:60}];
+export function modifiers(item) {return {temperature:item.temperature??'hot',topping:item.topping??'none',sugar:item.sugar??'none',shot:item.shot??'none'};}
 export const id = () => globalThis.crypto.randomUUID();
 export const clone = value => structuredClone(value);
 export function freshState() {
@@ -24,7 +29,10 @@ export function placeText(p) {return p ? `${p.floor} этаж · ${p.type==='des
 export function unitPrice(item) {
   const drink=MENU.find(x=>x.id===item.drinkId), size=SIZES.find(x=>x.id===item.size), milk=MILKS.find(x=>x.id===item.milk), extra=EXTRAS.find(x=>x.id===item.extra);
   if(!drink?.available || !size || !extra || !Number.isInteger(item.qty) || item.qty<1 || item.qty>20 || (drink.milk ? !milk || milk.disabled : item.milk!=='none')) throw new Error('Проверьте доступность и настройки напитка.');
-  return drink.price+size.price+(drink.milk?milk.price:0)+extra.price;
+  const chosen=modifiers(item);
+  const temperature=TEMPERATURES.find(x=>x.id===chosen.temperature), topping=TOPPINGS.find(x=>x.id===chosen.topping), sugar=SUGARS.find(x=>x.id===chosen.sugar), shot=SHOTS.find(x=>x.id===chosen.shot);
+  if(!temperature||!topping||!sugar||!shot||(drink.category!=='Кофе'&&chosen.shot!=='none'))throw new Error('Проверьте настройки: шот эспрессо доступен только для кофе.');
+  return drink.price+size.price+(drink.milk?milk.price:0)+extra.price+temperature.price+topping.price+sugar.price+shot.price;
 }
 export function totals(cart) {const subtotal=cart.reduce((sum,item)=>sum+unitPrice(item)*item.qty,0);return {subtotal,delivery:cart.length?DELIVERY_FEE:0,total:subtotal+(cart.length?DELIVERY_FEE:0)};}
 export function slots(now=Date.now()) {
@@ -69,3 +77,13 @@ export function simulate(order,scenario) {
  return o;
 }
 export const STATUS={placed:'Оформлен',preparing:'Готовится',transit:'В пути',delivered:'Доставлен',blocked:'Место недоступно',cancelled:'Отменён сервисом'};
+
+// A repeat is a new draft, repriced from today's demo menu. Historical orders remain intact.
+export function repeatOrder(state,orderId) {
+ const order=state.orders.find(o=>o.id===orderId);
+ if(!order)throw new Error('Заказ не найден.');
+ const cart=order.items.map(item=>({id:id(),drinkId:item.drinkId,size:item.size,milk:item.milk,extra:item.extra,qty:item.qty,...modifiers(item)}));
+ try{totals(cart);}catch{throw new Error('Один из напитков или вариантов больше недоступен. Соберите новый заказ из меню.');}
+ if(!cart.length)throw new Error('В этом заказе нет напитков.');
+ const next=clone(state);next.cart=cart;next.slot=null;next.placeId=null;next.draftId=id();return next;
+}

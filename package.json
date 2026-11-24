@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.js",
-    "check": "node --check client/core.js && node --check client/app.js && node --check scripts/serve.mjs"
+    "check": "node --check client/core.js && node --check client/app.js && node --check scripts/serve.mjs",
+    "build": "node scripts/build.mjs"
   }
 }

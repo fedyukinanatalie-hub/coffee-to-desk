@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freshState,validateProfile,validatePlace,unitPrice,totals,slots,slotValid,checkoutErrors,placeOrder,progressOrder,simulate} from '../client/core.js';
+import {freshState,validateProfile,validatePlace,unitPrice,totals,slots,slotValid,checkoutErrors,placeOrder,progressOrder,simulate,modifiers,repeatOrder} from '../client/core.js';
 
 const now = Date.parse('2026-11-20T10:00:00Z');
 function ready() {
@@ -95,4 +95,67 @@ test('CHECK-005: задержка сохраняет первоначально�
 test('CHECK-005: отказ сервиса содержит причину и ожидаемый возврат всей суммы',()=>{
   const {order}=placeOrder(ready(),{now});const cancelled=simulate(order,'refusal');
   assert.equal(cancelled.status,'cancelled');assert.ok(cancelled.reason);assert.equal(cancelled.refund,'pending');assert.equal(cancelled.payment,'paid');assert.equal(cancelled.money.total,740);assert.equal(cancelled.photo,false);assert.deepEqual(progressOrder(cancelled),cancelled);
+});
+
+// New user requirements from 2026-11-24. Legacy fixtures above intentionally omit modifiers.
+test('CHECK-005 update: all paid modifiers and quantity produce 920 ₽ exactly',()=>{
+  const s=ready();Object.assign(s.cart[0],{temperature:'iced',topping:'chocolate',sugar:'two',shot:'one'});
+  assert.equal(unitPrice(s.cart[0]),440);assert.deepEqual(totals(s.cart),{subtotal:880,delivery:40,total:920});
+  const {order}=placeOrder(s,{now});assert.equal(order.money.total,920);
+  assert.deepEqual(modifiers(order.items[0]),{temperature:'iced',topping:'chocolate',sugar:'two',shot:'one'});
+});
+
+test('CHECK-005 update: unknown modifiers and espresso for cocoa are rejected',()=>{
+  for(const patch of [{temperature:'boiling'},{topping:'unknown'},{sugar:'three'},{shot:'two'},{drinkId:'cocoa',shot:'one'}]) {
+    const s=ready();Object.assign(s.cart[0],patch);assert.throws(()=>placeOrder(s,{now}));assert.equal(s.orders.length,0);
+  }
+  const cocoa={...ready().cart[0],drinkId:'cocoa',size:'250',milk:'regular',extra:'none',temperature:'warm',topping:'cinnamon',sugar:'one',shot:'none',qty:1};
+  assert.equal(unitPrice(cocoa),250);
+  assert.equal(unitPrice({...cocoa,drinkId:'filter',milk:'none',topping:'none',shot:'one'}),240);
+});
+
+test('CHECK-005 update: every offered temperature and sugar combination is price-neutral',()=>{
+  for(const temperature of ['hot','warm','iced'])for(const sugar of ['none','one','two']) {
+    assert.equal(unitPrice({...ready().cart[0],temperature,sugar}),350);
+  }
+});
+
+test('CHECK-005 update: repeat preserves source and requires fresh place and time',()=>{
+  const s=ready();Object.assign(s.cart[0],{temperature:'iced',topping:'cinnamon',sugar:'one',shot:'one'});
+  const first=placeOrder(s,{now}),before=structuredClone(first.state);
+  const repeated=repeatOrder(first.state,first.order.id);
+  assert.deepEqual(first.state,before);assert.deepEqual(repeated.orders[0],first.order);
+  assert.notEqual(repeated.draftId,first.order.attemptId);assert.notEqual(repeated.draftId,first.state.draftId);assert.notEqual(repeated.cart[0].id,first.order.items[0].id);
+  assert.equal(repeated.placeId,null);assert.equal(repeated.slot,null);assert.equal(repeated.orders.length,1);
+  const errors=checkoutErrors(repeated,now);assert.ok(errors.some(x=>x.includes('место')));assert.ok(errors.some(x=>x.includes('время')));assert.throws(()=>placeOrder(repeated,{now}));
+  repeated.cart[0].qty=1;assert.equal(first.order.items[0].qty,2);
+  repeated.placeId='demo-room';repeated.slot={id:'asap'};
+  const second=placeOrder(repeated,{now:now+60000});assert.equal(second.state.orders.length,2);assert.notEqual(second.order.id,first.order.id);assert.equal(second.order.place.type,'room');assert.equal(first.order.place.type,'desk');
+});
+
+test('CHECK-005 update: legacy saved orders display defaults and repeat at current demo prices',()=>{
+  const original=placeOrder(ready(),{now});const legacy=JSON.parse(JSON.stringify(original.state));
+  assert.equal(legacy.orders[0].items[0].temperature,undefined);
+  // A historical price is intentionally different; new drafts must use MENU, not stored totals.
+  legacy.orders[0].items[0].unitPrice=1;legacy.orders[0].money={subtotal:2,delivery:40,total:42};
+  const repeated=repeatOrder(legacy,legacy.orders[0].id);
+  assert.deepEqual(modifiers(repeated.cart[0]),{temperature:'hot',topping:'none',sugar:'none',shot:'none'});
+  assert.equal(totals(repeated.cart).total,740);assert.equal(repeated.orders[0].money.total,42);
+  assert.deepEqual(repeated.orders,legacy.orders);
+});
+
+test('CHECK-005 update: repeat failure is atomic for unavailable drink, milk or invalid modifier',()=>{
+  for(const patch of [{drinkId:'matcha'},{milk:'coconut'},{topping:'no-longer-offered'}]){
+    const original=placeOrder(ready(),{now}).state;Object.assign(original.orders[0].items[0],patch);
+    original.cart=[{...ready().cart[0],id:'existing-cart'}];const before=structuredClone(original);
+    assert.throws(()=>repeatOrder(original,original.orders[0].id),/больше недоступен/);assert.deepEqual(original,before);
+  }
+  assert.throws(()=>repeatOrder(freshState(),'missing'),/Заказ не найден/);
+});
+
+test('CHECK-005 update: new modifier snapshot survives editing draft and serialization',()=>{
+  const s=ready();Object.assign(s.cart[0],{temperature:'warm',topping:'chocolate',sugar:'two',shot:'one'});
+  const created=placeOrder(s,{now});s.cart[0].topping='none';s.cart[0].shot='none';
+  const restored=JSON.parse(JSON.stringify(created.state));assert.equal(restored.orders[0].items[0].topping,'chocolate');assert.equal(restored.orders[0].items[0].shot,'one');assert.equal(restored.orders[0].money.total,920);
+  const repeated=repeatOrder(restored,restored.orders[0].id);assert.equal(repeated.cart[0].temperature,'warm');assert.equal(repeated.cart[0].sugar,'two');
 });
