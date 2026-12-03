@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {freshState,totals,placeOrder,simulate,progressOrder,slots,slotValid,validatePlace,validateProfile} from '../client/core.js';
 const now=Date.parse('2026-11-20T10:00:00Z');
-function ready(){const s=freshState();s.profile={name:'Саша',phone:'+7 000 000-00-00'};s.cart=[{id:'one',drinkId:'cappuccino',size:'350',milk:'oat',extra:'vanilla',qty:2}];s.slot={id:'asap'};return s;}
+function ready(){const s=freshState();s.officeId='moscow-wtc';s.profile={name:'Саша',phone:'+7 000 000-00-00'};s.cart=[{id:'one',drinkId:'cappuccino',size:'350',milk:'oat',extra:'vanilla',qty:2}];s.slot={id:'asap'};return s;}
 test('calculation includes options, quantities, fee; empty cart costs zero',()=>{assert.deepEqual(totals(ready().cart),{subtotal:700,delivery:40,total:740});assert.equal(totals([]).total,0);});
 test('profile and conditional place validation',()=>{assert.ok(validateProfile(ready().profile));assert.equal(validateProfile({name:' ',phone:'123'}),false);assert.equal(validatePlace({type:'desk',floor:'0',row:'A',seat:'1'}),false);assert.ok(validatePlace({type:'room',floor:'4',room:'Луна'}));assert.equal(validatePlace({type:'room',floor:'4',room:' '}),false);});
 test('empty cart, no place, expired/full/no slots cannot pay',()=>{for(const mutate of [s=>s.cart=[],s=>s.placeId='',s=>s.slot=null,s=>s.slot={id:'old',start:now-1,end:now+1},s=>s.slot={id:'full',start:now+10,end:now+20,full:true},s=>s.noSlots=true]){const s=ready();mutate(s);assert.throws(()=>placeOrder(s,{now}));}});

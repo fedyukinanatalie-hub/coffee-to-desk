@@ -24,6 +24,8 @@
 
 Разрешён отдельный демонстрационный срез DEV-001. [CJM](docs/02-delivery/03-client-cjm.md) и [задание новому чату](docs/02-delivery/04-development-handoff.md). Пилот ещё не запущен.
 
+[Закрытый предпросмотр](https://coffee-to-desk-demo-natalie.indigoledge32.chatgpt.site) — только для владельца. Развёртывание отправлено 24.11.2026; последний полученный статус — publishing.
+
 Node.js 22+, установка зависимостей не нужна:
 
 ```sh

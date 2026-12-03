@@ -1,5 +1,23 @@
 export const STORAGE_KEY = 'coffee-to-desk-demo-v1';
 export const DELIVERY_FEE = 40;
+// Real building names are catalogue examples, not delivery partners.
+export const OFFICES = [
+ {id:'moscow-wtc',name:'Центр международной торговли',address:'Краснопресненская набережная, 12',city:'Москва',cafe:'Демо-кофейня «Тихий угол»',demo:true},
+ {id:'moscow-white-square',name:'Белая Площадь',address:'Лесная улица, 5',city:'Москва',cafe:'Демо-кофейня «На этаже»',demo:true}
+];
+export function selectedOffice(s){return OFFICES.find(o=>o.id===s.officeId);}
+export function selectOffice(state,officeId){
+ if(!OFFICES.some(o=>o.id===officeId))throw new Error('Выберите доступный офис.');
+ if(state.officeId===officeId)return clone(state);
+ const next=clone(state);next.officeId=officeId;next.cart=[];next.placeId=null;next.slot=null;next.courierComment='';next.draftId=id();return next;
+}
+export function migrateState(value){
+ const s=clone(value);s.officeId=OFFICES.some(o=>o.id===s.officeId)?s.officeId:null;
+ if(s.profile)s.profile={name:s.profile.name};
+ s.orders=s.orders.map(o=>({...o,profile:o.profile?{name:o.profile.name}:null}));
+ if(!s.officeId){s.placeId=null;s.slot=null;}
+ return s;
+}
 export const MENU = [
   {id:'cappuccino',name:'Капучино',description:'Эспрессо и воздушная молочная пена',price:220,category:'Кофе',color:'peach',tag:'Любимый ритуал',available:true,milk:true},
   {id:'latte',name:'Латте',description:'Мягкий кофе с большим количеством молока',price:240,category:'Кофе',color:'lavender',tag:'Нежный',available:true,milk:true},
@@ -19,9 +37,9 @@ export function modifiers(item) {return {temperature:item.temperature??'hot',top
 export const id = () => globalThis.crypto.randomUUID();
 export const clone = value => structuredClone(value);
 export function freshState() {
-  return {version:1,profile:null,cart:[],places:[{id:'demo-desk',type:'desk',label:'Мой стол',floor:'7',row:'Б',seat:'12'},{id:'demo-room',type:'room',label:'Для встречи',floor:'5',room:'Орбита'}],placeId:'demo-desk',slot:null,draftId:id(),orders:[],chats:[],noSlots:false};
+  return {version:1,officeId:null,profile:null,courierComment:'',cart:[],places:[{id:'demo-desk',officeId:'moscow-wtc',type:'desk',label:'Мой стол',floor:'7',row:'Б',seat:'12'},{id:'demo-room',officeId:'moscow-wtc',type:'room',label:'Для встречи',floor:'5',room:'Орбита'},{id:'oko-desk',officeId:'moscow-white-square',type:'desk',label:'Стол',floor:'8',row:'А',seat:'20'},{id:'oko-room',officeId:'moscow-white-square',type:'room',label:'Переговорная',floor:'8',room:'Комета'}],placeId:'demo-desk',slot:null,draftId:id(),orders:[],chats:[],noSlots:false};
 }
-export function validateProfile(p) {return !!p && p.name.trim().length >= 2 && /^[+]?\d[\d ()-]*$/.test(p.phone) && p.phone.replace(/\D/g,'').length === 11;}
+export function validateProfile(p) {return !!p && typeof p.name==='string' && p.name.trim().length>=2 && p.name.trim().length<=40;}
 export function validatePlace(p) {
   return !!p && /^\d{1,2}$/.test(p.floor) && Number(p.floor)>0 && (p.type==='desk' ? !!p.row?.trim() && !!p.seat?.trim() : p.type==='room' && !!p.room?.trim());
 }
@@ -40,12 +58,15 @@ export function slots(now=Date.now()) {
   return [-2,2,3,4,5].map((offset,i)=>({id:`slot-${start+offset*900000}`,start:start+offset*900000,end:start+(offset+1)*900000,full:i===2}));
 }
 export function slotValid(slot, now=Date.now(),noSlots=false) {return !noSlots && !!slot && (slot.id==='asap' || (!slot.full && slot.start>now && slot.end>slot.start));}
+export function courierComment(value='') {if(typeof value!=='string'||value.length>500)throw new Error('Комментарий курьеру должен быть текстом до 500 символов.');return value.trim();}
 export function checkoutErrors(s,now=Date.now()) {
  const errors=[];
- if(!validateProfile(s.profile))errors.push('Укажите имя и полный номер телефона в профиле.');
+ try{courierComment(s.courierComment);}catch(e){errors.push(e.message);}
+ if(!validateProfile(s.profile))errors.push('Укажите имя для демонстрационного заказа.');
+ if(!selectedOffice(s))errors.push('Выберите офис или БЦ.');
  if(!s.cart.length)errors.push('Добавьте напиток в корзину.');
  try{totals(s.cart);}catch(e){errors.push(e.message);}
- if(!validatePlace(s.places.find(p=>p.id===s.placeId)))errors.push('Выберите и заполните место доставки.');
+ if(!validatePlace(s.places.find(p=>p.id===s.placeId&&p.officeId===s.officeId)))errors.push('Выберите и заполните место доставки.');
  if(!slotValid(s.slot,now,s.noSlots))errors.push('Выберите доступное будущее время доставки.');
  return errors;
 }
@@ -56,8 +77,8 @@ export function placeOrder(state,{attemptId=state.draftId,fail=false,now=Date.no
  const errors=checkoutErrors(state,now);if(errors.length)throw new Error(errors.join(' '));
  if(fail)throw new Error('Демо-оплата не прошла. Деньги не списаны, корзина сохранена. Попробуйте ещё раз.');
  const next=clone(state),money=totals(state.cart), delivery=state.slot.id==='asap'?{id:'asap',start:now+20*60000,end:now+35*60000}:state.slot;
- const order={id:`DEMO-${attemptId.slice(0,8).toUpperCase()}`,attemptId,createdAt:now,profile:clone(state.profile),items:state.cart.map(item=>({...clone(item),name:MENU.find(d=>d.id===item.drinkId).name,unitPrice:unitPrice(item)})),money,place:clone(state.places.find(p=>p.id===state.placeId)),delivery:clone(delivery),expected:clone(delivery),status:'placed',payment:'paid',refund:null,scenario:'normal',photo:false,demo:true};
- next.orders.unshift(order);next.cart=[];next.slot=null;next.draftId=id();return {state:next,order};
+ const order={id:`DEMO-${attemptId.slice(0,8).toUpperCase()}`,attemptId,createdAt:now,office:clone(selectedOffice(state)),courierComment:courierComment(state.courierComment),profile:{name:state.profile.name.trim()},items:state.cart.map(item=>({...clone(item),name:MENU.find(d=>d.id===item.drinkId).name,unitPrice:unitPrice(item)})),money,place:clone(state.places.find(p=>p.id===state.placeId)),delivery:clone(delivery),expected:clone(delivery),status:'placed',payment:'paid',refund:null,scenario:'normal',photo:false,demo:true};
+ next.orders.unshift(order);next.courierComment='';next.cart=[];next.slot=null;next.draftId=id();return {state:next,order};
 }
 export function progressOrder(order) {
  const o=clone(order);
@@ -85,5 +106,5 @@ export function repeatOrder(state,orderId) {
  const cart=order.items.map(item=>({id:id(),drinkId:item.drinkId,size:item.size,milk:item.milk,extra:item.extra,qty:item.qty,...modifiers(item)}));
  try{totals(cart);}catch{throw new Error('Один из напитков или вариантов больше недоступен. Соберите новый заказ из меню.');}
  if(!cart.length)throw new Error('В этом заказе нет напитков.');
- const next=clone(state);next.cart=cart;next.slot=null;next.placeId=null;next.draftId=id();return next;
+ const next=clone(state);next.cart=cart;next.courierComment='';next.slot=null;next.placeId=null;next.draftId=id();return next;
 }

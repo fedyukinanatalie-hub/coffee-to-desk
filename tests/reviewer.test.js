@@ -4,7 +4,7 @@ import {freshState,validateProfile,validatePlace,unitPrice,totals,slots,slotVali
 
 const now = Date.parse('2026-11-20T10:00:00Z');
 function ready() {
-  const s=freshState();
+  const s=freshState();s.officeId='moscow-wtc';
   s.profile={name:'Тест',phone:'+7 000 000-00-00'};
   s.cart=[{id:'item-a',drinkId:'cappuccino',size:'350',milk:'oat',extra:'vanilla',qty:2}];
   s.slot={id:'asap'};
@@ -23,7 +23,7 @@ test('CHECK-005: варианты и несколько позиций дают 
 
 test('CHECK-005: пустой/неполный профиль, корзина и место запрещают оформление',()=>{
   assert.equal(validateProfile({name:' ',phone:'+7 000 000-00-00'}),false);
-  assert.equal(validateProfile({name:'Тест',phone:'000'}),false);
+  assert.equal(validateProfile({name:'Тест'}),true);
   for(const modify of [s=>s.profile=null,s=>s.cart=[],s=>s.placeId='missing',s=>s.places[0].seat=' ',s=>s.slot=null]) {
     const s=ready(); modify(s); assert.ok(checkoutErrors(s,now).length>0);assert.throws(()=>placeOrder(s,{now}));assert.equal(s.orders.length,0);
   }
