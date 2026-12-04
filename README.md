@@ -24,7 +24,7 @@
 
 Разрешён отдельный демонстрационный срез DEV-001. [CJM](docs/02-delivery/03-client-cjm.md) и [задание новому чату](docs/02-delivery/04-development-handoff.md). Пилот ещё не запущен.
 
-[Закрытый предпросмотр](https://coffee-to-desk-demo-natalie.indigoledge32.chatgpt.site) — только для владельца. Развёртывание отправлено 24.11.2026; последний полученный статус — publishing.
+[Закрытый предпросмотр](https://coffee-to-desk-demo-natalie.indigoledge32.chatgpt.site) — только для владельца. Обновление с БЦ, без телефона и с комментарием успешно развёрнуто 04.12.2026.
 
 Node.js 22+, установка зависимостей не нужна:
 
@@ -58,3 +58,7 @@ npm run build
 Актуальная работа сохраняется в ветке `discovery/first-interview-synthesis` через [PR №1](https://github.com/fedyukinanatalie-hub/coffee-to-desk/pull/1). Объединение в main требует независимой проверки. Синхронизация выполняется агентом в активной сессии после завершённого блока.
 
 В Git храним обезличенные выводы. Сырые интервью, контакты, фото рабочих мест, платёжные данные и секреты сюда не добавляются.
+
+## Мобильные клиенты и показ команде
+
+[Сценарий показа](docs/02-delivery/09-team-demo.md), [iOS SwiftUI](mobile/ios/README.md), [Android Kotlin/Compose](mobile/android/README.md), [исходники авторизации](server/README.md). Нативные исходники пока не скомпилированы; demo-preview показывает web-версию.
