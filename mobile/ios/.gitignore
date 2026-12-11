@@ -1,0 +1,6 @@
+CoffeeToDesk.xcodeproj/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.xcarchive/
