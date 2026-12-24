@@ -79,6 +79,8 @@ struct OrderedItem: Identifiable, Codable, Hashable {
     let quantity: Int
     let unitPrice: Int
 }
+enum PaymentMethod: String, Codable { case cashOnDelivery }
+
 struct Order: Identifiable, Codable {
     let id: UUID
     let attemptID: UUID
@@ -95,6 +97,8 @@ struct Order: Identifiable, Codable {
     var status = OrderStatus.placed
     var delayed = false
     var refund = ""
+    // Optional for orders created with the earlier simulated prepayment.
+    var paymentMethod: PaymentMethod? = nil
     var total: Int { subtotal + delivery }
     var shortID: String { "DEMO-" + id.uuidString.prefix(8) }
 }

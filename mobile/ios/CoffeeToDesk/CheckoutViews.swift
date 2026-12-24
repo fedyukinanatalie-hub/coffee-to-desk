@@ -93,6 +93,9 @@ struct TimeView: View {
 struct ReviewView: View {
     @EnvironmentObject var store: DemoStore
     @Binding var path: [Route]
+    @State private var busy = false
+    @State private var failure = false
+    @State private var attempt: UUID?
     var body: some View {
         CoffeeScreen {
             Text("Ваш заказ").font(.system(size: 30, weight: .heavy, design: .rounded))
@@ -120,33 +123,29 @@ struct ReviewView: View {
                     Text("\(store.state.comment.count)/500").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            CoffeeCard {
+                HStack(spacing: 14) {
+                    Image(systemName: "banknote").font(.title2).frame(width: 48, height: 48).background(Color.coffeeYellow, in: RoundedRectangle(cornerRadius: 14))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Наличными при получении").font(.headline)
+                        Text("\(store.total) ₽ курьеру").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.coffeeInk)
+                }
+            }
+            if PreviewTools.enabled { Toggle("Ошибка оформления", isOn: $failure) }
+            Text("Тестовый заказ: деньги не принимаются.").font(.caption).foregroundStyle(.secondary)
             Text("После оформления изменить место и отменить заказ нельзя.").font(.footnote).foregroundStyle(.secondary)
             if let reason = store.checkoutError() { Text(reason).foregroundStyle(.red) }
         }.navigationTitle("Проверка заказа").navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) { CoffeeBottom { PrimaryButton(title: "К оплате · \(store.total) ₽", disabled: store.checkoutError() != nil) { path.append(.payment) } } }
-    }
-}
-struct PaymentView: View {
-    @EnvironmentObject var store: DemoStore
-    @Binding var path: [Route]
-    @State private var busy = false
-    @State private var failure = false
-    @State private var attempt: UUID?
-    var body: some View {
-        CoffeeScreen {
-            Image(systemName: "creditcard.fill").font(.system(size: 36)).frame(width: 80, height: 80).background(Color.coffeeYellow, in: RoundedRectangle(cornerRadius: 25))
-            Text("К оплате").font(.title2.bold())
-            Text("\(store.total) ₽").font(.system(size: 48, weight: .heavy, design: .rounded))
-            CoffeeCard { Text("Тестовый заказ · деньги не списываются").font(.subheadline).foregroundStyle(.secondary) }
-            if PreviewTools.enabled { Toggle("Ошибка оплаты", isOn: $failure) }
-            if let reason = store.checkoutError() { Text(reason).foregroundStyle(.red) }
-        }.navigationTitle("Оплата").navigationBarTitleDisplayMode(.inline)
         .onAppear { if attempt == nil { attempt = store.state.attemptID } }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CoffeeBottom {
-                PrimaryButton(title: busy ? "Оформляем…" : "Оформить заказ", disabled: busy || store.checkoutError() != nil) {
-                    guard !busy, let attempt else { return }; busy = true
-                    do { let id = try store.pay(attempt: attempt, fail: PreviewTools.enabled && failure); store.error = nil; path = [.order(id)] }
+                PrimaryButton(title: busy ? "Оформляем…" : "Заказать · \(store.total) ₽", disabled: busy || store.checkoutError() != nil) {
+                    guard !busy, let attempt else { return }
+                    busy = true
+                    do { let id = try store.createOrder(attempt: attempt, fail: PreviewTools.enabled && failure); store.error = nil; path = [.order(id)] }
                     catch { store.error = error.localizedDescription }
                     busy = false
                 }
@@ -175,11 +174,18 @@ struct OrderView: View {
             if let order {
                 Section { Text(order.shortID).font(.headline); Text("Тестовый заказ").font(.caption).foregroundStyle(.secondary); Label(order.status.title, systemImage: order.status == .delivered ? "checkmark.circle.fill" : "cup.and.saucer.fill").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(.black).padding(.vertical, 12); if ![OrderStatus.delivered, .refused].contains(order.status) { Text("Ожидаемое время: \(order.expected.officeTime())") }; if order.delayed && order.status != .delivered && order.status != .refused { Text("Задерживаемся. Время доставки обновлено.").foregroundStyle(.orange) } }
                 if order.status == .blocked { Section { Text("К месту не удалось пройти. Заказ не отмечен доставленным. Обратитесь в поддержку.") } }
-                if order.status == .refused { Section("Демонстрационный возврат") { Text("Сервис не может выполнить заказ. \(order.total) ₽ · \(order.refund.lowercased()). Реального списания и возврата нет.") } }
+                if order.status == .refused {
+                    if order.paymentMethod == .cashOnDelivery { Section { Text("Заказ не выполнен. Оплата не требуется.") } }
+                    else { Section("Демонстрационный возврат") { Text("Сервис не может выполнить заказ. \(order.total) ₽ · \(order.refund.lowercased()). Реального списания и возврата нет.") } }
+                }
                 Section("Детали заказа") {
                     Text(order.office.name); Text(order.office.cafe.components(separatedBy: " · ").first ?? order.office.cafe); Text(order.place.description); Text(order.slot.label)
                     ForEach(order.items) { item in VStack(alignment: .leading) { Text("\(item.name) × \(item.quantity) · \(item.unitPrice * item.quantity) ₽"); Text(item.options.description).font(.subheadline).foregroundStyle(.secondary) } }
                     LabeledContent("Доставка", value: "\(order.delivery) ₽"); LabeledContent("Итого", value: "\(order.total) ₽")
+                    if order.paymentMethod == .cashOnDelivery {
+                        Label("Наличными при получении", systemImage: "banknote")
+                        Text(order.status == .refused ? "К оплате 0 ₽" : "\(order.total) ₽ при получении").font(.subheadline).foregroundStyle(.secondary)
+                    }
                     Text("Комментарий курьеру: \(order.courierComment.isEmpty ? "не указан" : order.courierComment)")
                 }
                 if order.status == .delivered { Section("Фото доставки · демонстрация") { Image("delivery").resizable().scaledToFit().accessibilityLabel("Стоковая фотография чашек, демонстрация доставки"); Text("Пример фото доставки").font(.caption).foregroundStyle(.secondary) } }
@@ -187,7 +193,7 @@ struct OrderView: View {
                 if PreviewTools.enabled {
                     Section("Инструменты проверки") {
                         if [.placed, .preparing, .transit].contains(order.status) { Button("Следующий статус") { store.advance(id) } }
-                        if ![OrderStatus.delivered, .refused].contains(order.status) { Button("Задержка") { store.simulate(id, action: "delay") }; Button("Недоступное место") { store.simulate(id, action: "blocked") }; Button("Отказ и возврат") { store.simulate(id, action: "refused") } }
+                        if ![OrderStatus.delivered, .refused].contains(order.status) { Button("Задержка") { store.simulate(id, action: "delay") }; Button("Недоступное место") { store.simulate(id, action: "blocked") }; Button(order.paymentMethod == .cashOnDelivery ? "Отказ сервиса" : "Отказ и возврат") { store.simulate(id, action: "refused") } }
                         if order.status == .refused && order.refund == "Ожидается" { Button("Завершить возврат") { store.simulate(id, action: "refund") } }
                     }
                 }

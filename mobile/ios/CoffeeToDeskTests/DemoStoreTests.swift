@@ -17,9 +17,10 @@ import XCTest
     func testPriceAndSnapshot() throws {
         let store = ready()
         XCTAssertEqual(store.total, 920)
-        let id = try store.pay(attempt: store.state.attemptID, fail: false)
+        let id = try store.createOrder(attempt: store.state.attemptID, fail: false)
         let before = try XCTUnwrap(store.state.orders.first)
         XCTAssertEqual(before.total, 920)
+        XCTAssertEqual(before.paymentMethod, .cashOnDelivery)
         XCTAssertEqual(before.courierComment, "Не стучите")
         store.update { $0.places[0].seat = "99"; $0.demoName = "Другой"; $0.comment = "Новый" }
         XCTAssertEqual(store.state.orders.first?.id, id)
@@ -27,23 +28,23 @@ import XCTest
         XCTAssertEqual(store.state.orders.first?.name, "Демо")
         XCTAssertEqual(store.state.orders.first?.courierComment, "Не стучите")
     }
-    func testPaymentFailureAndIdempotency() throws {
+    func testOrderFailureAndIdempotency() throws {
         let store = ready(), attempt = store.state.attemptID
-        XCTAssertThrowsError(try store.pay(attempt: attempt, fail: true))
+        XCTAssertThrowsError(try store.createOrder(attempt: attempt, fail: true))
         XCTAssertEqual(store.state.cart.count, 1)
         XCTAssertEqual(store.state.comment, "Не стучите")
-        let first = try store.pay(attempt: attempt, fail: false)
-        XCTAssertEqual(try store.pay(attempt: attempt, fail: false), first)
+        let first = try store.createOrder(attempt: attempt, fail: false)
+        XCTAssertEqual(try store.createOrder(attempt: attempt, fail: false), first)
         XCTAssertEqual(store.state.orders.count, 1)
     }
     func testInvalidCheckoutAndNoPhone() throws {
         let store = ready()
         store.update { $0.comment = String(repeating: "я", count: 501) }
-        XCTAssertThrowsError(try store.pay(attempt: store.state.attemptID, fail: false))
+        XCTAssertThrowsError(try store.createOrder(attempt: store.state.attemptID, fail: false))
         store.update { $0.comment = ""; $0.noSlots = true }
-        XCTAssertThrowsError(try store.pay(attempt: store.state.attemptID, fail: false))
+        XCTAssertThrowsError(try store.createOrder(attempt: store.state.attemptID, fail: false))
         store.update { $0.noSlots = false; $0.placeID = nil }
-        XCTAssertThrowsError(try store.pay(attempt: store.state.attemptID, fail: false))
+        XCTAssertThrowsError(try store.createOrder(attempt: store.state.attemptID, fail: false))
         let encoded = String(data: try JSONEncoder().encode(store.state), encoding: .utf8)!
         XCTAssertFalse(encoded.contains("phone"))
     }
@@ -58,7 +59,7 @@ import XCTest
     }
     func testRepeatAndOfficeSwitch() throws {
         let store = ready()
-        _ = try store.pay(attempt: store.state.attemptID, fail: false)
+        _ = try store.createOrder(attempt: store.state.attemptID, fail: false)
         let original = try XCTUnwrap(store.state.orders.first)
         store.repeatOrder(original)
         XCTAssertEqual(store.total, 920)
@@ -72,17 +73,17 @@ import XCTest
         XCTAssertNotNil(store.error)
         XCTAssertTrue(store.state.cart.isEmpty)
     }
-    func testStatusesAndRefund() throws {
-        let store = ready(); let id = try store.pay(attempt: store.state.attemptID, fail: false)
+    func testCashOrderRefusalDoesNotRefund() throws {
+        let store = ready(); let id = try store.createOrder(attempt: store.state.attemptID, fail: false)
         let expected = store.state.orders[0].expected
         store.simulate(id, action: "delay")
         XCTAssertEqual(store.state.orders[0].expected.timeIntervalSince(expected), 900)
         store.simulate(id, action: "blocked"); store.advance(id)
         XCTAssertEqual(store.state.orders[0].status, .blocked)
         store.simulate(id, action: "refused")
-        XCTAssertEqual(store.state.orders[0].refund, "Ожидается")
+        XCTAssertEqual(store.state.orders[0].refund, "")
         store.simulate(id, action: "refund")
-        XCTAssertEqual(store.state.orders[0].refund, "Выполнен")
+        XCTAssertEqual(store.state.orders[0].refund, "")
         XCTAssertEqual(store.state.orders[0].total, 920)
     }
     func testPersistenceAndReset() throws {
@@ -110,7 +111,7 @@ import XCTest
     func testASAPSnapshotHasAbsoluteWindowAndSurvivesDelayAndSerialization() throws {
         let store = ready()
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let id = try store.pay(attempt: store.state.attemptID, fail: false, now: now)
+        let id = try store.createOrder(attempt: store.state.attemptID, fail: false, now: now)
         let original = try XCTUnwrap(store.state.orders.first)
         XCTAssertEqual(original.slot.start, now.addingTimeInterval(20 * 60))
         XCTAssertEqual(original.slot.end, now.addingTimeInterval(35 * 60))
@@ -120,6 +121,20 @@ import XCTest
         XCTAssertEqual(store.state.orders[0].expected, now.addingTimeInterval(50 * 60))
         let restored = try JSONDecoder().decode(DemoState.self, from: JSONEncoder().encode(store.state))
         XCTAssertEqual(restored.orders[0].slot, original.slot)
+        XCTAssertEqual(restored.orders[0].paymentMethod, .cashOnDelivery)
+    }
+
+    func testLegacyOrderWithoutPaymentMethodDecodes() throws {
+        let store = ready()
+        _ = try store.createOrder(attempt: store.state.attemptID)
+        let order = try XCTUnwrap(store.state.orders.first)
+        let encoded = try JSONEncoder().encode(order)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "paymentMethod")
+        let legacy = try JSONDecoder().decode(Order.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertNil(legacy.paymentMethod)
+        XCTAssertEqual(legacy.id, order.id)
+        XCTAssertEqual(legacy.total, order.total)
     }
 
 }

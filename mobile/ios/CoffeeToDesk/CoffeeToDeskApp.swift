@@ -63,7 +63,7 @@ enum PreviewTools {
     }
 }
 
-enum Route: Hashable { case drink(String), cart, profile(Bool), places, time, review, payment, orders, order(UUID), support(UUID?), settings }
+enum Route: Hashable { case drink(String), cart, profile(Bool), places, time, review, orders, order(UUID), support(UUID?), settings }
 
 struct RootView: View {
     @EnvironmentObject var store: DemoStore
@@ -85,7 +85,6 @@ struct RootView: View {
                 case .places: PlacesView(path: $path)
                 case .time: TimeView(path: $path)
                 case .review: ReviewView(path: $path)
-                case .payment: PaymentView(path: $path)
                 case .orders: OrdersView(path: $path)
                 case .order(let id): OrderView(id: id, path: $path)
                 case .support(let id): SupportView(initialOrderID: id)

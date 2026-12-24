@@ -57,11 +57,11 @@ import Combine
         return nil
     }
     // Same attempt returns the existing snapshot, including after app relaunch.
-    func pay(attempt: UUID, fail: Bool, now: Date = Date()) throws -> UUID {
+    func createOrder(attempt: UUID, fail: Bool = false, now: Date = Date()) throws -> UUID {
         if let existing = state.orders.first(where: { $0.attemptID == attempt }) { return existing.id }
         guard attempt == state.attemptID else { throw DemoError.message("Черновик изменился. Проверьте заказ ещё раз.") }
         if let error = checkoutError(now: now) { throw DemoError.message(error) }
-        guard !fail else { throw DemoError.message("Демо-оплата не прошла. Корзина сохранена, можно повторить.") }
+        guard !fail else { throw DemoError.message("Не удалось оформить заказ. Корзина сохранена, попробуйте ещё раз.") }
         guard let office, let place = selectedPlace, let slot = state.slot else { throw DemoError.message("Заполните заказ.") }
         let items = try state.cart.map { item -> OrderedItem in
             guard let drink = item.drink else { throw DemoError.message("Напиток недоступен.") }
@@ -71,7 +71,7 @@ import Combine
         let deliverySlot = slot.id == "asap"
             ? DeliverySlot(id: "asap", start: now.addingTimeInterval(20 * 60), end: now.addingTimeInterval(35 * 60))
             : slot
-        let order = Order(id: UUID(), attemptID: attempt, created: now, office: office, name: state.demoName, items: items, place: place, slot: deliverySlot, courierComment: state.comment.trimmingCharacters(in: .whitespacesAndNewlines), subtotal: try Self.subtotal(state.cart), delivery: 40, expected: deliverySlot.end ?? now.addingTimeInterval(35 * 60))
+        let order = Order(id: UUID(), attemptID: attempt, created: now, office: office, name: state.demoName, items: items, place: place, slot: deliverySlot, courierComment: state.comment.trimmingCharacters(in: .whitespacesAndNewlines), subtotal: try Self.subtotal(state.cart), delivery: 40, expected: deliverySlot.end ?? now.addingTimeInterval(35 * 60), paymentMethod: .cashOnDelivery)
         var next = state; next.orders.insert(order, at: 0); next.cart = []; next.comment = ""; next.slot = nil; next.attemptID = UUID()
         try persist(next)
         return order.id
@@ -82,17 +82,17 @@ import Combine
     } }
     func simulate(_ id: UUID, action: String) { update { s in
         guard let i = s.orders.firstIndex(where: { $0.id == id }) else { return }
-        if action == "refund", s.orders[i].status == .refused { s.orders[i].refund = "Выполнен"; return }
+        if action == "refund", s.orders[i].status == .refused, s.orders[i].paymentMethod == nil { s.orders[i].refund = "Выполнен"; return }
         guard ![OrderStatus.delivered, .refused].contains(s.orders[i].status) else { return }
         switch action {
         case "delay": s.orders[i].expected = s.orders[i].expected.addingTimeInterval(900); s.orders[i].delayed = true
         case "blocked": s.orders[i].status = .blocked
-        case "refused": s.orders[i].status = .refused; s.orders[i].refund = "Ожидается"
+        case "refused": s.orders[i].status = .refused; s.orders[i].refund = s.orders[i].paymentMethod == .cashOnDelivery ? "" : "Ожидается"
         default: break
         }
     } }
     func repeatOrder(_ order: Order) { update { s in
-        guard Office.samples.contains(where: { $0.id == s.officeID }) else { throw DemoError.message("Выберите офис для нового заказа.") }
+        guard order.office.id == s.officeID else { throw DemoError.message("Выберите офис исходного заказа, чтобы повторить его.") }
         let cart = try order.items.map { old -> CartItem in
             let item = CartItem(drinkID: old.drinkID, options: old.options, quantity: old.quantity); _ = try item.unitPrice(); return item
         }
@@ -102,7 +102,7 @@ import Combine
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.count <= 1000 else { throw DemoError.message("Введите сообщение до 1000 символов.") }
         let context = orderID.flatMap { id in s.orders.first { $0.id == id }?.shortID } ?? "Общий вопрос"
-        s.messages.append(Message(orderID: orderID, text: text, reply: "Имитация ответа оператора. \(context): обращение сохранено только на устройстве. После оплаты нельзя самостоятельно отменить заказ или изменить место. Этот чат не обходит ограничения. Реальный оператор сообщение не получает."))
+        s.messages.append(Message(orderID: orderID, text: text, reply: "Имитация ответа оператора. \(context): обращение сохранено только на устройстве. После оформления нельзя самостоятельно отменить заказ или изменить место. Этот чат не обходит ограничения. Реальный оператор сообщение не получает."))
     } }
     func reset() { do { try persist(DemoState()) } catch { self.error = error.localizedDescription } }
 }
