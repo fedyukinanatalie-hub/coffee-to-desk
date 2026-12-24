@@ -1,0 +1,406 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = "1";
+	"classes" = {
+	};
+	"objectVersion" = "56";
+	"objects" = {
+		"7E3825E4DC3DDD4D99EAB8B7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CheckoutViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"B879A493B830120821A4116E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7E3825E4DC3DDD4D99EAB8B7";
+		};
+		"6120DBC7C9C8122DEC65A234" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CoffeeToDeskApp.swift";
+			"sourceTree" = "<group>";
+		};
+		"333746DD0A9E93BBB78FF175" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6120DBC7C9C8122DEC65A234";
+		};
+		"8E06B07DDB78FD17908DC4E2" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "DemoStore.swift";
+			"sourceTree" = "<group>";
+		};
+		"5DFD4AC33D034FA0CFA02BC2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8E06B07DDB78FD17908DC4E2";
+		};
+		"22D5CA3D65060C03B2333707" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "Models.swift";
+			"sourceTree" = "<group>";
+		};
+		"68EC408F743B482BDD624594" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "22D5CA3D65060C03B2333707";
+		};
+		"5180BF4E8D0DB179A9D20EDC" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "SupportViews.swift";
+			"sourceTree" = "<group>";
+		};
+		"33D0E3E5CE00A7279BD2CC50" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "5180BF4E8D0DB179A9D20EDC";
+		};
+		"1E05BE1C243236C3D66E25D7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder.assetcatalog";
+			"path" = "Assets.xcassets";
+			"sourceTree" = "<group>";
+		};
+		"D5E95142A1E6B67FFC9FFD3C" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1E05BE1C243236C3D66E25D7";
+		};
+		"8313DF106D859EA8488E8741" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "DemoStoreTests.swift";
+			"sourceTree" = "<group>";
+		};
+		"83D14E36B28741B1C173D695" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8313DF106D859EA8488E8741";
+		};
+		"C69B718CAEE4E19F37B35F24" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = "0";
+			"path" = "CoffeeToDesk.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"09AB684BBC95F97685B6F798" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.cfbundle";
+			"includeInIndex" = "0";
+			"path" = "CoffeeToDeskTests.xctest";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"77BAA54A58C2C2FCABB768DB" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"7E3825E4DC3DDD4D99EAB8B7",
+				"6120DBC7C9C8122DEC65A234",
+				"8E06B07DDB78FD17908DC4E2",
+				"22D5CA3D65060C03B2333707",
+				"5180BF4E8D0DB179A9D20EDC",
+				"1E05BE1C243236C3D66E25D7",
+			);
+			"path" = "CoffeeToDesk";
+			"sourceTree" = "<group>";
+		};
+		"678C230AC8D0653E9BF69A6C" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"8313DF106D859EA8488E8741",
+			);
+			"path" = "CoffeeToDeskTests";
+			"sourceTree" = "<group>";
+		};
+		"C690E7DA78A488C4A1C7EAFE" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"C69B718CAEE4E19F37B35F24",
+				"09AB684BBC95F97685B6F798",
+			);
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"95B555B692C854CF7DF0A482" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"77BAA54A58C2C2FCABB768DB",
+				"678C230AC8D0653E9BF69A6C",
+				"C690E7DA78A488C4A1C7EAFE",
+			);
+			"sourceTree" = "<group>";
+		};
+		"9524B770A8B9F4F0A6D45EF9" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"B879A493B830120821A4116E",
+				"333746DD0A9E93BBB78FF175",
+				"5DFD4AC33D034FA0CFA02BC2",
+				"68EC408F743B482BDD624594",
+				"33D0E3E5CE00A7279BD2CC50",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"477A88465B2759DABC75D29B" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"35634B1E3FD4FA4DD797A0F3" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"D5E95142A1E6B67FFC9FFD3C",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"DBA3CED27DE618EB8B5999CC" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"83D14E36B28741B1C173D695",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"A0B395F7C088E5DFFF04A8AF" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"690535051C63018B284E1B1E" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"62DC27FAF24767B47FA219BC" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "9E409FCB4A22974FCF0EB7A5";
+			"proxyType" = "1";
+			"remoteGlobalIDString" = "711C305B51876F9CC28A84BB";
+			"remoteInfo" = "CoffeeToDesk";
+		};
+		"1DF706861B85D90738A826CB" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "711C305B51876F9CC28A84BB";
+			"targetProxy" = "62DC27FAF24767B47FA219BC";
+		};
+		"1A98860104310F1C4F73E6F6" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.2.0";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"ENABLE_TESTABILITY" = "YES";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = (
+					"$(inherited)",
+					"DEBUG",
+				);
+				"GCC_PREPROCESSOR_DEFINITIONS" = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				"ONLY_ACTIVE_ARCH" = "YES";
+			};
+			"name" = "Debug";
+		};
+		"A0E42B1369C187190B02D317" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"CLANG_ENABLE_OBJC_ARC" = "YES";
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"MARKETING_VERSION" = "0.2.0";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+				"ENABLE_TESTABILITY" = "NO";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"VALIDATE_PRODUCT" = "YES";
+			};
+			"name" = "Release";
+		};
+		"A9A7495FFA2411B26AC51B6A" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"1A98860104310F1C4F73E6F6",
+				"A0E42B1369C187190B02D317",
+			);
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"8BC04BA5BA7A2ED1B5416810" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.example.coffeetodesk.demo";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "Кофе до столика";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			"name" = "Debug";
+		};
+		"A9C40B2922C17D65F830E627" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.example.coffeetodesk.demo";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "Кофе до столика";
+				"INFOPLIST_KEY_UILaunchScreen_Generation" = "YES";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation" = "YES";
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone" = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				"INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			"name" = "Release";
+		};
+		"16C2998AC8CF33438A07DD9F" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"8BC04BA5BA7A2ED1B5416810",
+				"A9C40B2922C17D65F830E627",
+			);
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"FBA7AE3532261D87864BEEC9" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.example.coffeetodesk.demo.tests";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/CoffeeToDesk.app/CoffeeToDesk";
+				"BUNDLE_LOADER" = "$(TEST_HOST)";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+			};
+			"name" = "Debug";
+		};
+		"F96D975C0BDE41F5E8509197" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.example.coffeetodesk.demo.tests";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"TEST_HOST" = "$(BUILT_PRODUCTS_DIR)/CoffeeToDesk.app/CoffeeToDesk";
+				"BUNDLE_LOADER" = "$(TEST_HOST)";
+				"LD_RUNPATH_SEARCH_PATHS" = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+			};
+			"name" = "Release";
+		};
+		"D6CA554201A2D8A63A4C7FC6" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"FBA7AE3532261D87864BEEC9",
+				"F96D975C0BDE41F5E8509197",
+			);
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"711C305B51876F9CC28A84BB" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "16C2998AC8CF33438A07DD9F";
+			"buildPhases" = (
+				"9524B770A8B9F4F0A6D45EF9",
+				"477A88465B2759DABC75D29B",
+				"35634B1E3FD4FA4DD797A0F3",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"name" = "CoffeeToDesk";
+			"productName" = "CoffeeToDesk";
+			"productReference" = "C69B718CAEE4E19F37B35F24";
+			"productType" = "com.apple.product-type.application";
+		};
+		"3D12E319393FB750ED1343C1" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "D6CA554201A2D8A63A4C7FC6";
+			"buildPhases" = (
+				"DBA3CED27DE618EB8B5999CC",
+				"A0B395F7C088E5DFFF04A8AF",
+				"690535051C63018B284E1B1E",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+				"1DF706861B85D90738A826CB",
+			);
+			"name" = "CoffeeToDeskTests";
+			"productName" = "CoffeeToDeskTests";
+			"productReference" = "09AB684BBC95F97685B6F798";
+			"productType" = "com.apple.product-type.bundle.unit-test";
+		};
+		"9E409FCB4A22974FCF0EB7A5" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"BuildIndependentTargetsInParallel" = "YES";
+				"LastUpgradeCheck" = "1600";
+				"TargetAttributes" = {
+					"711C305B51876F9CC28A84BB" = {
+						"CreatedOnToolsVersion" = "16.0";
+					};
+					"3D12E319393FB750ED1343C1" = {
+						"CreatedOnToolsVersion" = "16.0";
+						"TestTargetID" = "711C305B51876F9CC28A84BB";
+					};
+				};
+			};
+			"buildConfigurationList" = "A9A7495FFA2411B26AC51B6A";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "ru";
+			"hasScannedForEncodings" = "0";
+			"knownRegions" = (
+				"ru",
+				"en",
+				"Base",
+			);
+			"mainGroup" = "95B555B692C854CF7DF0A482";
+			"productRefGroup" = "C690E7DA78A488C4A1C7EAFE";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = (
+				"711C305B51876F9CC28A84BB",
+				"3D12E319393FB750ED1343C1",
+			);
+		};
+	};
+	"rootObject" = "9E409FCB4A22974FCF0EB7A5";
+}
