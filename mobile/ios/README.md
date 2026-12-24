@@ -1,6 +1,6 @@
 # iOS: исходники нативного демонстрационного приложения
 
-SwiftUI, iOS 17+, отдельная кодовая база от Android. Это исходники, а не готовая IPA. В Linux-среде нет Xcode, Swift compiler и iOS Simulator: сборка, запуск и XCTest **не выполнены**. Проверены структура файлов, YAML/JSON, ссылки ресурсов и отсутствие секретов/реальной сети. Не выдавать этот результат за проверенную iOS-сборку.
+SwiftUI, iOS 17+, отдельная кодовая база от Android. Готовый `CoffeeToDesk.xcodeproj` включён в репозиторий: XcodeGen для открытия не нужен. Это исходники и проект, а не готовая IPA. В Linux-среде нет Xcode, Swift compiler и iOS Simulator: сборка, запуск и XCTest **не выполнены**. 24.12.2026 проверены OpenStep-структура проекта, ссылки объектов, два target, исходники/ресурсы, shared-схема Run/Test и workspace; это статическая проверка, не открытие в Xcode. Не выдавать этот результат за проверенную iOS-сборку.
 
 ## Что реализовано
 
@@ -15,18 +15,16 @@ SwiftUI, iOS 17+, отдельная кодовая база от Android. Эт�
 - Повтор пересчитывает цену, очищает место/время/комментарий. Для заказа другого БЦ нужно сначала явно переключить офис.
 - Codable JSON в Application Support, атомарная запись до показа успеха, локальный сброс. Демо не относится к METRIC-002. Серверной синхронизации нет.
 
-## Подготовка проекта на Mac
+## Открытие проекта на Mac
 
-Нужны macOS, актуальный стабильный Xcode с iOS Simulator и XcodeGen. Секреты и developer credentials в репозиторий не добавлять.
+Нужны macOS и актуальный стабильный Xcode с iOS Simulator. Установка XcodeGen, Homebrew и внешних зависимостей для открытия проекта не требуется. Секреты и developer credentials в репозиторий не добавлять.
 
 ```sh
-brew install xcodegen
 cd mobile/ios
-xcodegen generate
 open CoffeeToDesk.xcodeproj
 ```
 
-В Xcode выбрать схему `CoffeeToDesk`, установленный iPhone Simulator и Run. Использован iOS 17 минимум из-за SwiftUI API. Текущий Bundle ID `com.example.coffeetodesk.demo` — технический placeholder; перед подписанием заменить на подтверждённый идентификатор владельца. Симулятору установка на устройство и TestFlight не нужны. Для устройства/распространения необходимы команда и подпись Apple; сейчас они не настраивались.
+Можно также дважды нажать `mobile/ios/CoffeeToDesk.xcodeproj` в Finder. В Xcode выбрать общую схему `CoffeeToDesk`, установленный iPhone Simulator и Run (⌘R). Для тестов — Product → Test (⌘U). Использован iOS 17 минимум из-за SwiftUI API. Текущий Bundle ID `com.example.coffeetodesk.demo` — технический placeholder; перед подписанием заменить на подтверждённый идентификатор владельца. Симулятору установка на устройство и TestFlight не нужны. Для устройства/распространения необходимы команда и подпись Apple; сейчас они не настраивались.
 
 Для проверки в командной строке на Mac:
 
@@ -66,3 +64,24 @@ xcodebuild -project CoffeeToDesk.xcodeproj -scheme CoffeeToDesk -destination 'pl
 | delivery | https://images.unsplash.com/photo-1509042239860-f550ce710b93 |
 
 Иконка приложения — собственная геометрическая чашка, без брендинга Drinkit/Яндекса. Стоковые фото не свидетельствуют о поставщике или реальном вручении.
+
+
+## Как подготовлен и проверен готовый проект
+
+Проект создан из чистой удалённой базы `origin/feat/client-prototype` (`b7500ba`), без незавершённых изменений авторизации. Swift-код, модель и фотографии не изменены. В рабочей Linux-среде не найдены XcodeGen, Swift и Xcode; поэтому структура OpenStep `.pbxproj`, workspace и общая XML-схема подготовлены напрямую по существующим `project.yml` и файлам приложения. Это **не результат запуска XcodeGen**. Формат проекта `objectVersion = 56` совместим со структурой Xcode 14, а приложение использует iOS 17 API и требует соответствующий SDK.
+
+В репозитории теперь хранятся:
+
+- `CoffeeToDesk.xcodeproj/project.pbxproj`: приложение и hosted unit-test target, Debug/Release, пять Swift-файлов приложения, XCTest-файл и Asset Catalog.
+- `CoffeeToDesk.xcodeproj/xcshareddata/xcschemes/CoffeeToDesk.xcscheme`: общая схема запуска и тестов.
+- `CoffeeToDesk.xcodeproj/project.xcworkspace/contents.xcworkspacedata`: встроенный workspace.
+
+Воспроизвести структурную проверку можно на Python 3 (без зависимостей), независимо от Xcode. Это необязательно для открытия приложения:
+
+```sh
+python3 mobile/ios/scripts/check_project.py
+```
+
+Проверка подтверждает синтаксический разбор используемого подмножества OpenStep и целостность ссылок/ресурсов. Она не доказывает компиляцию Swift или успешный запуск. Первый реальный build, XCTest и проверка на Simulator остаются задачей окружения macOS/Xcode.
+
+`project.yml` сохранён как альтернативная спецификация для разработчиков с XcodeGen. При его использовании regenerated `.xcodeproj` нужно просмотреть, проверить в Xcode и закоммитить. Для обычного открытия готового проекта регенерация не нужна. Файлы `xcuserdata`, DerivedData, подпись, архивы и IPA по-прежнему исключены из Git.
