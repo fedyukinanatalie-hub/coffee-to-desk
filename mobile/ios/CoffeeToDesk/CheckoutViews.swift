@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 struct PlacesView: View {
     @EnvironmentObject var store: DemoStore
@@ -59,34 +60,104 @@ struct TimeView: View {
     @EnvironmentObject var store: DemoStore
     @Binding var path: [Route]
     @State private var choices = DeliverySlot.samples()
+    @State private var scheduled = false
+    @State private var clock = Date()
+
+    private var availableSlots: [DeliverySlot] {
+        choices.filter { $0.id != "asap" && $0.valid(now: clock, noSlots: store.state.noSlots) }
+    }
+    private var canContinue: Bool {
+        guard let slot = store.state.slot else { return false }
+        return slot.valid(now: clock, noSlots: store.state.noSlots) && (scheduled ? slot.id != "asap" : slot.id == "asap")
+    }
+    private func selectASAP() {
+        scheduled = false
+        if let asap = choices.first(where: { $0.id == "asap" }), asap.valid(now: Date(), noSlots: store.state.noSlots) { store.update { $0.slot = asap } }
+    }
+    private func selectScheduled() {
+        scheduled = true
+        if store.state.slot?.id == "asap" { store.update { $0.slot = nil } }
+    }
+    private func modeCard(title: String, subtitle: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.title2).foregroundStyle(selected ? Color.coffeeYellow : Color.secondary).frame(width: 38)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline).foregroundStyle(Color.coffeeText)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(selected ? Color.coffeeYellow : Color.secondary)
+            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.coffeePanel, in: RoundedRectangle(cornerRadius: 18))
+                .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(selected ? Color.coffeeYellow : .clear, lineWidth: 1.5) }
+        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+    private func dayLabel(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Moscow") ?? .current
+        if calendar.isDate(date, inSameDayAs: clock) { return "Сегодня" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: clock), calendar.isDate(date, inSameDayAs: tomorrow) { return "Завтра" }
+        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "ru_RU"); formatter.timeZone = calendar.timeZone; formatter.dateFormat = "d MMM"
+        return formatter.string(from: date)
+    }
+    private func slotLabel(_ slot: DeliverySlot) -> String {
+        guard let start = slot.start, let end = slot.end else { return slot.label }
+        return "\(start.officeTime(includeDate: false))–\(end.officeTime(includeDate: false))"
+    }
     var body: some View {
         CoffeeScreen {
-            Text("Когда доставить?").font(.system(size: 30, weight: .heavy, design: .rounded))
-            Text("Время по Москве").foregroundStyle(.secondary)
+            Text("Когда доставить?").font(.system(size: 30, weight: .semibold))
             if store.state.noSlots {
                 CoffeeCard { Text("Нет свободных интервалов") }
-                Button("Связаться с поддержкой") { path.append(.support(nil)) }.foregroundStyle(Color.coffeeText)
-            }
-            ForEach(choices) { slot in
-                let available = slot.valid(now: Date(), noSlots: store.state.noSlots)
-                Button { store.update { $0.slot = slot } } label: {
-                    CoffeeCard {
-                        HStack(spacing: 12) {
-                            Image(systemName: store.state.slot?.id == slot.id ? "checkmark.circle.fill" : "circle").font(.title2)
-                            VStack(alignment: .leading, spacing: 5) { Text(slot.label).font(.headline); if !available { Text("Недоступен").font(.caption).foregroundStyle(.secondary) } }
-                            Spacer(minLength: 0)
-                        }.foregroundStyle(Color.coffeeText)
-                    }.opacity(available ? 1 : 0.45)
-                }.buttonStyle(.plain).disabled(!available)
+                Button("Связаться с поддержкой") { path.append(.support(nil)) }.foregroundStyle(Color.coffeeYellow)
+            } else {
+                modeCard(title: "Как можно скорее", subtitle: "20–35 минут", icon: "bolt.fill", selected: !scheduled) { selectASAP() }
+                modeCard(title: "Ко времени", subtitle: "Выберите удобный интервал", icon: "clock", selected: scheduled) { selectScheduled() }
+                if scheduled {
+                    Text("Доступные интервалы · МСК").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 6)
+                    if availableSlots.isEmpty {
+                        CoffeeCard { Text("Свободных интервалов пока нет.").foregroundStyle(.secondary) }
+                        Button("Обновить время") { clock = Date(); choices = DeliverySlot.samples(now: clock) }.foregroundStyle(Color.coffeeYellow)
+                    } else {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                            ForEach(availableSlots) { slot in
+                                let chosen = store.state.slot?.id == slot.id
+                                Button {
+                                    clock = Date()
+                                    if slot.valid(now: clock, noSlots: store.state.noSlots) { store.update { $0.slot = slot } }
+                                } label: {
+                                    VStack(spacing: 4) {
+                                        if let start = slot.start { Text(dayLabel(start)).font(.caption).foregroundStyle(chosen ? Color.coffeeInk : Color.secondary) }
+                                        Text(slotLabel(slot)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                                    }.frame(maxWidth: .infinity, minHeight: 62)
+                                        .foregroundStyle(chosen ? Color.coffeeInk : Color.coffeeText)
+                                        .background(chosen ? Color.coffeeYellow : Color.coffeePanel, in: RoundedRectangle(cornerRadius: 14))
+                                }.buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
             }
         }.navigationTitle("Время доставки").navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            choices = DeliverySlot.samples()
-            if store.state.slot?.valid(now: Date(), noSlots: store.state.noSlots) != true,
-               let asap = choices.first, asap.valid(now: Date(), noSlots: store.state.noSlots) { store.update { $0.slot = asap } }
+            clock = Date(); choices = DeliverySlot.samples(now: clock)
+            if let slot = store.state.slot, slot.valid(now: clock, noSlots: store.state.noSlots) {
+                scheduled = slot.id != "asap"
+                if scheduled && !choices.contains(where: { $0.id == slot.id && $0.valid(now: clock, noSlots: store.state.noSlots) }) {
+                    store.update { $0.slot = nil }
+                }
+            } else { selectASAP() }
         }
+        .onReceive(Timer.publish(every: 15, on: .main, in: .common).autoconnect()) { clock = $0 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CoffeeBottom { PrimaryButton(title: "Проверить заказ", disabled: store.state.slot?.valid(now: Date(), noSlots: store.state.noSlots) != true) { path.append(.review) } }
+            CoffeeBottom {
+                PrimaryButton(title: "Продолжить", disabled: !canContinue) {
+                    clock = Date()
+                    if canContinue { path.append(.review) }
+                }
+                if scheduled && !canContinue && !store.state.noSlots { Text("Выберите доступный интервал").font(.caption).foregroundStyle(.secondary) }
+            }
         }
     }
 }
@@ -99,6 +170,18 @@ struct ReviewView: View {
     var body: some View {
         CoffeeScreen {
             Text("Ваш заказ").font(.system(size: 30, weight: .heavy, design: .rounded))
+            CoffeeCard {
+                HStack(spacing: 14) {
+                    Image(systemName: "banknote").font(.title2).foregroundStyle(Color.coffeeInk).frame(width: 48, height: 48).background(Color.coffeeYellow, in: RoundedRectangle(cornerRadius: 14))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Способ оплаты").font(.caption).foregroundStyle(.secondary)
+                        Text("Наличными при получении").font(.headline)
+                        Text("\(store.total) ₽ при доставке").font(.subheadline.weight(.semibold)).foregroundStyle(Color.coffeeYellow)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.coffeeText)
+                }
+            }
             CoffeeCard {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Куда", systemImage: "location").font(.headline)
@@ -123,17 +206,6 @@ struct ReviewView: View {
                     Text("\(store.state.comment.count)/500").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            CoffeeCard {
-                HStack(spacing: 14) {
-                    Image(systemName: "banknote").font(.title2).foregroundStyle(Color.coffeeInk).frame(width: 48, height: 48).background(Color.coffeeYellow, in: RoundedRectangle(cornerRadius: 14))
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Наличными при получении").font(.headline)
-                        Text("\(store.total) ₽ курьеру").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.coffeeText)
-                }
-            }
             if PreviewTools.enabled { Toggle("Ошибка оформления", isOn: $failure) }
             Text("Тестовый заказ: деньги не принимаются.").font(.caption).foregroundStyle(.secondary)
             Text("После оформления изменить место и отменить заказ нельзя.").font(.footnote).foregroundStyle(.secondary)
@@ -142,6 +214,7 @@ struct ReviewView: View {
         .onAppear { if attempt == nil { attempt = store.state.attemptID } }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CoffeeBottom {
+                Text("Наличными при получении").font(.caption).foregroundStyle(.secondary)
                 PrimaryButton(title: busy ? "Оформляем…" : "Заказать · \(store.total) ₽", disabled: busy || store.checkoutError() != nil) {
                     guard !busy, let attempt else { return }
                     busy = true
