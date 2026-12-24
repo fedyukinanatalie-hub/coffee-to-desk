@@ -25,7 +25,17 @@ struct RootView: View {
             .navigationTitle("Кофе до столика")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { if let office = store.office { Button { offices = true } label: { Label(office.name, systemImage: "building.2") }.accessibilityLabel("Изменить офис: \(office.name)") } }
-                ToolbarItem(placement: .topBarTrailing) { Menu { Button("Мои заказы") { path.append(.orders) }; Button("Профиль") { path.append(.profile(false)) }; Button("Поддержка") { path.append(.support(nil)) }; Button("Настройки демо") { path.append(.settings) } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("Меню приложения") } }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Мои заказы") { path.append(.orders) }
+                        Button("Профиль") { path.append(.profile(false)) }
+                        Button("Поддержка") { path.append(.support(nil)) }
+                        Button("Настройки демо") { path.append(.settings) }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .accessibilityLabel("Меню приложения")
+                    }
+                }
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
