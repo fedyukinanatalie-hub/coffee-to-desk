@@ -59,6 +59,7 @@ import Combine
     // Same attempt returns the existing snapshot, including after app relaunch.
     func createOrder(attempt: UUID, fail: Bool = false, now: Date = Date()) throws -> UUID {
         if let existing = state.orders.first(where: { $0.attemptID == attempt }) { return existing.id }
+        guard state.deletedAttempts?.contains(attempt) != true else { throw DemoError.message("Этот заказ уже удалён из истории.") }
         guard attempt == state.attemptID else { throw DemoError.message("Черновик изменился. Проверьте заказ ещё раз.") }
         if let error = checkoutError(now: now) { throw DemoError.message(error) }
         guard !fail else { throw DemoError.message("Не удалось оформить заказ. Корзина сохранена, попробуйте ещё раз.") }
@@ -90,6 +91,16 @@ import Combine
         case "refused": s.orders[i].status = .refused; s.orders[i].refund = s.orders[i].paymentMethod == .cashOnDelivery ? "" : "Ожидается"
         default: break
         }
+    } }
+    func deleteArchivedOrder(_ id: UUID) { update { s in
+        guard let order = s.orders.first(where: { $0.id == id }), order.isArchived else {
+            throw DemoError.message("Удалить можно только завершённый заказ.")
+        }
+        var attempts = s.deletedAttempts ?? []
+        if !attempts.contains(order.attemptID) { attempts.append(order.attemptID) }
+        s.deletedAttempts = attempts
+        s.orders.removeAll { $0.id == id }
+        s.messages.removeAll { $0.orderID == id }
     } }
     func repeatOrder(_ order: Order) { update { s in
         guard order.office.id == s.officeID else { throw DemoError.message("Выберите офис исходного заказа, чтобы повторить его.") }

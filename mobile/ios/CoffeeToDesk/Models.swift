@@ -100,6 +100,7 @@ struct Order: Identifiable, Codable {
     // Optional for orders created with the earlier simulated prepayment.
     var paymentMethod: PaymentMethod? = nil
     var total: Int { subtotal + delivery }
+    var isArchived: Bool { status == .delivered || (status == .refused && refund != "Ожидается") }
     var shortID: String { "DEMO-" + id.uuidString.prefix(8) }
 }
 struct Message: Identifiable, Codable {
@@ -119,6 +120,8 @@ struct DemoState: Codable {
     var comment = ""
     var attemptID = UUID()
     var orders: [Order] = []
+    // Minimal tombstones prevent old checkout attempts from recreating deleted orders.
+    var deletedAttempts: [UUID]? = nil
     var messages: [Message] = []
     var noSlots = false
 }

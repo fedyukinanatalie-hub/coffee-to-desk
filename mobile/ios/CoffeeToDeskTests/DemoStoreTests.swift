@@ -137,4 +137,23 @@ import XCTest
         XCTAssertEqual(legacy.total, order.total)
     }
 
+    func testDeleteArchivedOrderOnlyAndPreventReplay() throws {
+        let store = ready()
+        let attempt = store.state.attemptID
+        let id = try store.createOrder(attempt: attempt)
+        store.deleteArchivedOrder(id)
+        XCTAssertNotNil(store.error)
+        XCTAssertEqual(store.state.orders.count, 1)
+        store.send("Тестовое сообщение", orderID: id)
+        store.advance(id); store.advance(id); store.advance(id)
+        XCTAssertTrue(store.state.orders[0].isArchived)
+        store.deleteArchivedOrder(id)
+        XCTAssertNil(store.error)
+        XCTAssertTrue(store.state.orders.isEmpty)
+        XCTAssertTrue(store.state.messages.isEmpty)
+        XCTAssertThrowsError(try store.createOrder(attempt: attempt))
+        let restored = try JSONDecoder().decode(DemoState.self, from: JSONEncoder().encode(store.state))
+        XCTAssertEqual(restored.deletedAttempts, [attempt])
+    }
+
 }
