@@ -29,15 +29,15 @@ import Combine
         state = next
     }
     func update(_ body: (inout DemoState) throws -> Void) {
-        do { var next = state; try body(&next); try persist(next) } catch { self.error = error.localizedDescription }
+        do { var next = state; try body(&next); try persist(next); error = nil } catch { self.error = error.localizedDescription }
     }
     func selectOffice(_ office: Office) {
         update { s in
             guard s.officeID != office.id else { return }
             s.officeID = office.id; s.cart = []; s.placeID = nil; s.slot = nil; s.comment = ""; s.attemptID = UUID()
             if !s.places.contains(where: { $0.officeID == office.id }) {
-                s.places.append(Place(officeID: office.id, label: "Демо-стол", floor: "7", row: "Б", seat: "12"))
-                s.places.append(Place(officeID: office.id, label: "Демо-переговорная", room: true, floor: "5", roomName: "Орбита"))
+                s.places.append(Place(officeID: office.id, label: "Мой стол", floor: "7", row: "Б", seat: "12"))
+                s.places.append(Place(officeID: office.id, label: "Переговорная", room: true, floor: "5", roomName: "Орбита"))
             }
         }
     }
@@ -49,7 +49,7 @@ import Combine
     } }
     func checkoutError(now: Date = Date()) -> String? {
         if state.cart.isEmpty { return "Добавьте напиток." }
-        if state.demoName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 { return "Укажите демонстрационное имя." }
+        if state.demoName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 { return "Укажите имя или продолжите как гость." }
         if office == nil || selectedPlace?.valid != true { return "Выберите и заполните место доставки." }
         if state.slot?.valid(now: now, noSlots: state.noSlots) != true { return "Выберите доступное будущее время доставки." }
         if state.comment.count > 500 { return "Комментарий не должен превышать 500 символов." }

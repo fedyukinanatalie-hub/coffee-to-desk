@@ -6,8 +6,8 @@ struct SupportView: View {
     @State private var selectedID: UUID?
     @State private var text = ""
     private let faq: [(String, String)] = [
-        ("Можно изменить место или отменить заказ?", "После оплаты самостоятельно отменить заказ или изменить место нельзя. Демо-чат не обходит это правило."),
-        ("Что делать, если кофе не найден?", "Откройте поддержку из нужного заказа: его ID будет добавлен к обращению. Фото здесь демонстрационное."),
+        ("Можно изменить место или отменить заказ?", "После оплаты самостоятельно отменить заказ или изменить место нельзя."),
+        ("Что делать, если кофе не найден?", "Откройте поддержку из нужного заказа: его ID будет добавлен к обращению."),
         ("Деньги действительно списываются?", "Нет. Оплата и возврат — локальные демонстрации без настоящих транзакций."),
         ("Как повторить заказ?", "Откройте его в истории и нажмите «Повторить». Место и время выбираются заново, цена пересчитывается."),
         ("Почему нет моего офиса?", "Список предварительный. Наличие здания в каталоге не означает, что доставка или кофейня согласованы.")
@@ -18,16 +18,20 @@ struct SupportView: View {
             Section("Обращение") {
                 Picker("Заказ", selection: $selectedID) { Text("Общий вопрос").tag(nil as UUID?); ForEach(store.state.orders) { order in Text(order.shortID).tag(Optional(order.id)) } }
                 Text(selectedID.flatMap { id in store.state.orders.first { $0.id == id }?.shortID }.map { "В обращение добавлен ID: \($0)" } ?? "Обращение без заказа").font(.footnote)
-                Text("Чат только демонстрационный. Сообщения не отправляются оператору или курьеру.").font(.subheadline)
+                Text("Демо-чат · ответы автоматические, оператор не подключён.").font(.subheadline)
             }
-            Section("Демо-переписка") {
+            Section("Чат с поддержкой") {
                 ForEach(store.state.messages.filter { $0.orderID == selectedID }) { message in
-                    VStack(alignment: .leading, spacing: 12) { Text("Вы: \(message.text)"); Text(message.reply).foregroundStyle(.secondary) }
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(message.text).frame(maxWidth: .infinity, alignment: .trailing).padding(14).background(Color.coffeeYellow.opacity(0.20)).clipShape(RoundedRectangle(cornerRadius: 18))
+                        Label("Поддержка · автоответ", systemImage: "bubble.left.and.bubble.right").font(.caption).foregroundStyle(.secondary)
+                        Text("Спасибо! После оформления изменить место или самостоятельно отменить заказ нельзя.").padding(14).background(Color(.secondarySystemGroupedBackground)).clipShape(RoundedRectangle(cornerRadius: 18))
+                    }.padding(.vertical, 6)
                 }
-                TextField("Сообщение без персональных данных", text: $text, axis: .vertical).lineLimit(3...6).onChange(of: text) { _, value in text = String(value.prefix(1000)) }
-                PrimaryButton(title: "Сохранить в демо-чате", disabled: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { store.send(text, orderID: selectedID); if store.error == nil { text = "" } }
+                TextField("Напишите, чем помочь (без личных данных)", text: $text, axis: .vertical).lineLimit(3...6).onChange(of: text) { _, value in text = String(value.prefix(1000)) }
+                PrimaryButton(title: "Отправить сообщение", disabled: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { store.send(text, orderID: selectedID); if store.error == nil { text = "" } }
             }
-        }.navigationTitle("Поддержка").onAppear { selectedID = initialOrderID }
+        }.checkoutSurface().navigationTitle("Поддержка").onAppear { selectedID = initialOrderID }
     }
 }
 struct SettingsView: View {
