@@ -168,7 +168,7 @@ struct MenuView: View {
                 ForEach(drinks) { drink in
                     Button { path.append(.drink(drink.id)) } label: {
                         VStack(alignment: .leading, spacing: 10) {
-                            Color.clear.frame(height: 130).overlay { Image(drink.id).resizable().scaledToFill() }.clipped().clipShape(RoundedRectangle(cornerRadius: 18))
+                            Image(drink.id).resizable().scaledToFit().frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 18))
                                 .accessibilityHidden(true)
                             Text(drink.name).font(.system(.headline, design: .rounded)).lineLimit(1)
                             HStack {
@@ -239,7 +239,7 @@ struct DrinkView: View {
     var price: Int { (try? options.price(for: drink)) ?? 0 }
     var body: some View {
         CoffeeScreen {
-            Color.clear.frame(height: 220).overlay { Image(drink.id).resizable().scaledToFill() }.clipped().clipShape(RoundedRectangle(cornerRadius: 28)).accessibilityLabel(drink.name)
+            Image(drink.id).resizable().scaledToFit().frame(maxWidth: .infinity).frame(maxHeight: 300).clipShape(RoundedRectangle(cornerRadius: 28)).accessibilityLabel(drink.name)
             HStack { Text(drink.name).font(.system(size: 30, weight: .heavy, design: .rounded)); Spacer(); Text("\(price) ₽").font(.title2.bold()) }.foregroundStyle(Color.coffeeInk)
             CoffeeCard {
                 VStack(alignment: .leading, spacing: 20) {
