@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Заказы курьера · Кофе до столика</title>
+  <link rel="icon" href="../assets/mark.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><img src="../assets/mark.svg" alt="" width="42" height="42"><span>Кофе до столика</span></div>
+      <a href="../" target="_blank" rel="noopener">Клиентское меню</a>
+    </div>
+  </header>
+  <main>
+    <div class="heading">
+      <div><h1>Заказы курьера</h1><p>Демо. Очередь общая с клиентским меню в этом браузере.</p></div>
+      <label class="courier-name" for="courier-name">Имя курьера<input id="courier-name" maxlength="40" placeholder="Например, Саша" autocomplete="off"></label>
+    </div>
+    <p id="feedback" class="feedback" role="status" hidden></p>
+    <div class="workspace" id="workspace">
+      <section class="queue" aria-label="Очередь">
+        <nav class="tabs" aria-label="Разделы заказов">
+          <button type="button" data-group="new" aria-pressed="true">Новые <span id="new-count">0</span></button>
+          <button type="button" data-group="active" aria-pressed="false">В работе <span id="active-count">0</span></button>
+          <button type="button" data-group="closed" aria-pressed="false">История <span id="closed-count">0</span></button>
+        </nav>
+        <label class="search"><span class="sr-only">Поиск по номеру, БЦ или месту</span><input id="search" type="search" placeholder="Номер, БЦ или место"></label>
+        <div id="queue"></div>
+      </section>
+      <section id="details" class="details" aria-label="Детали заказа"></section>
+    </div>
+  </main>
+  <dialog id="action-dialog"></dialog>
+</body>
+</html>
