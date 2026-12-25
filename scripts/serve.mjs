@@ -12,7 +12,9 @@ http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (pathname === '/__qa/mobile') {res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});res.end(await readFile(new URL('../tests/mobile.html', import.meta.url)));return;}
-    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+    if (pathname === '/courier') {res.writeHead(308, {Location:'/courier/'}).end();return;}
+    const relative = pathname === '/' || pathname === '/courier/' ? pathname + 'index.html' : pathname;
+    const file = path.resolve(root, '.' + relative);
     if (!file.startsWith(root)) {res.writeHead(403).end();return;}
     const data = await readFile(file);
     res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com"});
